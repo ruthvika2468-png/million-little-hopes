@@ -428,6 +428,12 @@ footer {
   letter-spacing: 1.5px;
   cursor: pointer;
   transition: all 0.2s ease;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: relative;
+  z-index: 999;
+  margin: 18px auto;
 }
 
 .share-button:hover {
