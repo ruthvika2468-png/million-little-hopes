@@ -112,6 +112,25 @@ useEffect(() => {
         <a href="#contribute" className="primary-button">
           LEAVE YOUR HOPE <span>↗</span>
         </a>
+        <button
+  className="share-button"
+  onClick={async () => {
+    const shareData = {
+      title: 'A Million Little Hopes',
+      text: 'Add your little hope to our growing community artwork!',
+      url: window.location.href
+    }
+
+    if (navigator.share) {
+      await navigator.share(shareData)
+    } else {
+      await navigator.clipboard.writeText(shareData.url)
+      alert('Website link copied!')
+    }
+  }}
+>
+  SHARE THIS PROJECT ↗
+</button>
 
         <p className="anonymous-note">
           NO NAMES. NO ACCOUNTS. JUST HOPES.
