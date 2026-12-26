@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import './App.css'
 import Auth from './Auth'
+import Goals from './Goals'
 
 const colours = [
   '#2449E8', '#E94B43', '#F5D66B',
@@ -147,13 +148,15 @@ useEffect(() => {
 )}
 
 {user && (
-  <section className="auth-container">
-    <h2>Your little corner ♡</h2>
-    <p>You're signed in as {user.email}</p>
-    <p>Your personal goals will live here.</p>
-  </section>
-)}
+  <>
+    <section className="auth-container">
+      <h2>Welcome to your little corner ♡</h2>
+      <p>You're signed in as {user.email}</p>
+    </section>
 
+    <Goals user={user} />
+  </>
+)}
       <section className="hero">
         <p className="eyebrow">A COMMUNITY ART PROJECT · 2027</p>
 
