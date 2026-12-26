@@ -1,0 +1,300 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap');
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: #F8F5EC;
+  color: #202020;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 28px 7%;
+  border-bottom: 1px solid #dedbd1;
+}
+
+.logo {
+  color: #202020;
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+
+.logo span {
+  color: #E94B43;
+}
+
+.nav-link {
+  color: #202020;
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+  letter-spacing: 1px;
+}
+
+.hero {
+  text-align: center;
+  padding: 110px 20px 100px;
+  max-width: 850px;
+  margin: auto;
+}
+
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: 2px;
+  font-weight: 700;
+  color: #77736b;
+  margin-bottom: 24px;
+}
+
+.hero h1 {
+  font-size: clamp(65px, 10vw, 112px);
+  line-height: 0.98;
+  letter-spacing: -6px;
+  font-weight: 800;
+}
+
+.hero h1 span {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  color: #2449E8;
+  font-weight: 600;
+}
+
+.intro {
+  max-width: 450px;
+  margin: 30px auto;
+  line-height: 1.8;
+  font-size: 15px;
+  color: #65615b;
+}
+
+.primary-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 25px;
+  padding: 17px 25px;
+  background: #2449E8;
+  color: white;
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  border-radius: 3px;
+  transition: 0.2s;
+}
+
+.primary-button:hover {
+  background: #1735b8;
+  transform: translateY(-2px);
+}
+
+.anonymous-note {
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  margin-top: 20px;
+  color: #88847c;
+}
+
+.mosaic-section {
+  padding: 65px 7%;
+  background: #F0EDE3;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  margin-bottom: 30px;
+}
+
+.section-heading .eyebrow {
+  margin-bottom: 10px;
+}
+
+.section-heading h2,
+.contribute h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(28px, 5vw, 44px);
+  font-weight: 600;
+}
+
+.tile-count {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: #77736b;
+}
+
+.mosaic {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 7px;
+}
+
+.mosaic-tile {
+  aspect-ratio: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: white;
+  font-size: 35px;
+  transition: transform 0.2s;
+}
+
+.mosaic-tile:hover {
+  transform: scale(0.96);
+}
+
+.mosaic-caption {
+  text-align: center;
+  margin-top: 25px;
+  font-size: 12px;
+  color: #77736b;
+}
+
+.contribute {
+  padding: 100px 20px;
+  text-align: center;
+}
+
+.contribute p:not(.eyebrow) {
+  color: #77736b;
+  margin: 15px 0 25px;
+}
+
+footer {
+  padding: 25px 7%;
+  border-top: 1px solid #dedbd1;
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: #77736b;
+}
+
+@media (max-width: 600px) {
+  .navbar {
+    padding: 22px 5%;
+  }
+
+  .logo {
+    font-size: 11px;
+  }
+
+  .nav-link {
+    font-size: 8px;
+  }
+
+  .hero {
+    padding: 85px 20px;
+  }
+
+  .hero h1 {
+    letter-spacing: -3px;
+  }
+
+  .mosaic-section {
+    padding: 55px 5%;
+  }
+
+  .mosaic {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+
+  .section-heading {
+    align-items: start;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  footer {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+.hope-form {
+  max-width: 520px;
+  margin: 35px auto 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hope-form label {
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 12px;
+}
+
+.hope-form textarea,
+.hope-form select {
+  width: 100%;
+  padding: 16px;
+  border: 1px solid #dedbd1;
+  border-radius: 4px;
+  background: #fffdf7;
+  color: #202020;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  outline: none;
+}
+
+.hope-form textarea {
+  min-height: 125px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.hope-form textarea:focus,
+.hope-form select:focus {
+  border-color: #2449E8;
+}
+
+.character-count {
+  text-align: right;
+  font-size: 10px;
+  color: #77736b;
+}
+
+.submit-button {
+  justify-content: center;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  margin-top: 10px;
+}
+
+.submit-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.form-feedback {
+  padding: 14px;
+  background: #e8eddf;
+  color: #263b21;
+  font-size: 13px;
+  line-height: 1.6;
+  border-radius: 4px;
+}
+
+.privacy-note {
+  text-align: center;
+  font-size: 10px;
+  color: #77736b;
+}
