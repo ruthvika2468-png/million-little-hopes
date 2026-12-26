@@ -298,3 +298,86 @@ footer {
   font-size: 10px;
   color: #77736b;
 }
+.mosaic-tile {
+  cursor: pointer;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.mosaic-tile:hover {
+  transform: translateY(-5px) scale(1.025);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+}
+
+.hope-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(24, 24, 24, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeIn 0.25s ease;
+}
+
+.hope-modal {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  background: #fffdf7;
+  padding: 55px 35px 35px;
+  text-align: center;
+  border-radius: 6px;
+  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.2);
+  animation: popIn 0.3s ease;
+}
+
+.modal-close {
+  position: absolute;
+  top: 12px;
+  right: 18px;
+  border: none;
+  background: none;
+  font-size: 30px;
+  cursor: pointer;
+  color: #202020;
+}
+
+.modal-star {
+  font-size: 42px;
+  color: #2449E8;
+  margin: 25px 0;
+}
+
+.hope-modal h2 {
+  font-size: 27px;
+  line-height: 1.4;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.modal-category {
+  display: inline-block;
+  margin-top: 25px;
+  padding: 9px 15px;
+  background: #f5d66b;
+  font-size: 11px;
+  border-radius: 30px;
+}
+
+.modal-footer {
+  margin-top: 35px;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: #77736b;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}

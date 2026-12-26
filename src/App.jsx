@@ -29,6 +29,7 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [feedback, setFeedback] = useState('')
   const [approvedHopes, setApprovedHopes] = useState([])
+  const [selectedHope, setSelectedHope] = useState(null)
 
 useEffect(() => {
   async function fetchHopes() {
@@ -123,8 +124,16 @@ useEffect(() => {
   {approvedHopes.length > 0 ? (
     approvedHopes.map((item, index) => (
       <div
-        key={item.id}
-        className="mosaic-tile"
+  key={item.id}
+  className="mosaic-tile"
+  onClick={() => setSelectedHope(item)}
+  role="button"
+  tabIndex={0}
+  onKeyDown={(event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      setSelectedHope(item)
+    }
+  }}
         style={{
           backgroundColor: colours[index % colours.length],
           padding: '15px',
@@ -212,6 +221,39 @@ useEffect(() => {
         <p>A MILLION LITTLE HOPES © 2027</p>
         <p>MADE OF LITTLE POSSIBILITIES.</p>
       </footer>
+      {selectedHope && (
+  <div
+    className="hope-modal-overlay"
+    onClick={() => setSelectedHope(null)}
+  >
+    <div
+      className="hope-modal"
+      onClick={(event) => event.stopPropagation()}
+    >
+      <button
+        className="modal-close"
+        onClick={() => setSelectedHope(null)}
+        aria-label="Close popup"
+      >
+        ×
+      </button>
+
+      <p className="eyebrow">A LITTLE HOPE FOR 2027</p>
+
+      <div className="modal-star">✳</div>
+
+      <h2>{selectedHope.message}</h2>
+
+      <p className="modal-category">
+        {selectedHope.category}
+      </p>
+
+      <p className="modal-footer">
+        ONE LITTLE HOPE. PART OF SOMETHING BIGGER.
+      </p>
+    </div>
+  </div>
+)}
     </main>
   )
 }
