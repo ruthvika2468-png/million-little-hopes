@@ -441,18 +441,20 @@ footer {
   color: white;
 }
 /* Mobile responsive layout */
+/* Mobile responsive layout */
 @media (max-width: 600px) {
 
   .mosaic {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
-    gap: 12px;
+    gap: 10px;
   }
 
   .mosaic-tile {
     width: 100%;
-    min-height: 160px;
-    box-sizing: border-box;
+    min-height: 130px;
+    aspect-ratio: 1 / 1;
+    font-size: 25px;
   }
 
   .category-filters {
@@ -464,5 +466,27 @@ footer {
     font-size: 10px;
     padding: 8px 12px;
   }
+}
+/* Consistent heading colours */
+h1, h2, h3, h4,
+.section-heading,
+.section-heading h2,
+.contribute h2,
+.hero h1 {
+  color: #202020 !important;
+  opacity: 1 !important;
+}
 
+.hero h1 span {
+  color: #2449E8 !important;
+}
+
+.eyebrow {
+  color: #77736b !important;
+  opacity: 1 !important;
+}
+
+.tile-count,
+.hope-count {
+  opacity: 1 !important;
 }
