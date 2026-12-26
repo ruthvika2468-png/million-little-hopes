@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import './App.css'
+import Auth from './Auth'
 
 const colours = [
   '#2449E8', '#E94B43', '#F5D66B',
@@ -24,6 +25,8 @@ const categories = [
 ]
 
 function App() {
+  const [user, setUser] = useState(null)
+  const [showAuth, setShowAuth] = useState(false)
   const [hope, setHope] = useState('')
   const [category, setCategory] = useState('Personal growth')
   const [loading, setLoading] = useState(false)
@@ -55,6 +58,19 @@ useEffect(() => {
   }
 
   fetchHopes()
+}, [])
+  useEffect(() => {
+  supabase.auth.getSession().then(({ data: { session } }) => {
+    setUser(session?.user ?? null)
+  })
+
+  const {
+    data: { subscription }
+  } = supabase.auth.onAuthStateChange((_event, session) => {
+    setUser(session?.user ?? null)
+  })
+
+  return () => subscription.unsubscribe()
 }, [])
 
   async function handleSubmit(event) {
@@ -91,9 +107,52 @@ useEffect(() => {
   return (
     <main>
       <nav className="navbar">
-        <a className="logo" href="#">A MILLION LITTLE HOPES<span>.</span></a>
-        <a className="nav-link" href="#about">ABOUT THE PROJECT ↗</a>
-      </nav>
+  <a className="logo" href="#">
+    A MILLION LITTLE HOPES<span>.</span>
+  </a>
+
+  <div style={{ display: 'flex', alignItems: 'center', gap: '18px' }}>
+    <a className="nav-link" href="#about">ABOUT ↗</a>
+
+    {user ? (
+      <button
+        className="nav-link"
+        onClick={async () => {
+          await supabase.auth.signOut()
+        }}
+      >
+        LOG OUT
+      </button>
+    ) : (
+      <button
+        className="nav-link"
+        onClick={() => setShowAuth(!showAuth)}
+      >
+        LOG IN ↗
+      </button>
+    )}
+  </div>
+</nav>
+
+{showAuth && !user && (
+  <section>
+    <Auth />
+    <button
+      className="auth-toggle"
+      onClick={() => setShowAuth(false)}
+    >
+      Back to the hope wall
+    </button>
+  </section>
+)}
+
+{user && (
+  <section className="auth-container">
+    <h2>Your little corner ♡</h2>
+    <p>You're signed in as {user.email}</p>
+    <p>Your personal goals will live here.</p>
+  </section>
+)}
 
       <section className="hero">
         <p className="eyebrow">A COMMUNITY ART PROJECT · 2027</p>
