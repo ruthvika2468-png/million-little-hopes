@@ -30,6 +30,13 @@ function App() {
   const [feedback, setFeedback] = useState('')
   const [approvedHopes, setApprovedHopes] = useState([])
   const [selectedHope, setSelectedHope] = useState(null)
+  const [activeCategory, setActiveCategory] = useState('All')
+  const filteredHopes =
+  activeCategory === 'All'
+    ? approvedHopes
+    : approvedHopes.filter(
+        (hope) => hope.category === activeCategory
+      )
 
 useEffect(() => {
   async function fetchHopes() {
@@ -119,10 +126,34 @@ useEffect(() => {
           </div>
           <p className="tile-count">THE WALL IS GROWING ↘</p>
         </div>
-
+       <p className="hope-count">
+  {approvedHopes.length.toLocaleString()} LITTLE HOPES AND COUNTING 🍀
+</p>   
+       <div className="category-filters">
+  {[
+    'All',
+    'Personal growth',
+    'Love and relationships',
+    'Family and friendships',
+    'Career and education',
+    'Health and happiness',
+    'Creativity and art',
+    'Travel and adventure',
+    'World and community',
+    'Something else'
+  ].map((category) => (
+    <button
+      key={category}
+      className={activeCategory === category ? 'filter-button active' : 'filter-button'}
+      onClick={() => setActiveCategory(category)}
+    >
+      {category}
+    </button>
+  ))}
+</div>
        <div className="mosaic">
-  {approvedHopes.length > 0 ? (
-    approvedHopes.map((item, index) => (
+  {filteredHopes.length > 0 ? (
+    filteredHopes.map((item, index) => (
       <div
   key={item.id}
   className="mosaic-tile"
