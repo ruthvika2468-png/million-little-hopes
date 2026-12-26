@@ -99,7 +99,7 @@ export default function Goals({ user }) {
     <section className="goals-section">
       <p className="eyebrow">YOUR PERSONAL SPACE</p>
       <h2>Your little corner ♡</h2>
-      <p>Small steps still take you somewhere.</p>
+      <p>Nothing here yet. Let's change that</p>
 
       <form className="goal-form" onSubmit={addGoal}>
         <label>What's something you want to achieve?</label>
@@ -154,28 +154,55 @@ export default function Goals({ user }) {
         <h3>Your goals ({goals.length})</h3>
 
         {goals.length === 0 ? (
-          <p>Your next chapter starts with one little goal.</p>
+          <p className="goals-intro">Okay, what's on your mind? Let's get it out of your head and onto the list.</p>
         ) : (
           goals.map((goal) => (
             <article className="goal-card" key={goal.id}>
               <p>{goal.category} · {goal.goal_type}</p>
               <h3>{goal.title}</h3>
+              {goal.status === 'completed' ? (
+  <span className="goal-status completed">
+    ✳ I DID IT!
+  </span>
+) : (
+  <span className="goal-status ongoing">
+    IN PROGRESS
+  </span>
+)}
 
               {goal.target_date && (
                 <p>Target: {goal.target_date}</p>
               )}
 
-              <label>Progress: {goal.progress}%</label>
-              <input
-                type="range"
-                min="0"
-                max="100"
-                step="5"
-                value={goal.progress}
-                onChange={(e) =>
-                  updateProgress(goal.id, Number(e.target.value))
-                }
-              />
+              <div className="goal-progress-heading">
+  <label>YOUR PROGRESS</label>
+  <span>{goal.progress}%</span>
+</div>
+
+<div className="progress-track">
+  <div
+    className="progress-fill"
+    style={{ width: `${goal.progress}%` }}
+  />
+</div>
+
+<input
+  className="goal-progress-slider"
+  type="range"
+  min="0"
+  max="100"
+  step="5"
+  value={goal.progress}
+  onChange={(e) =>
+    updateProgress(goal.id, Number(e.target.value))
+  }
+/>
+
+{goal.progress === 100 && (
+  <p className="goal-complete">
+    ✳ WAIT.YOU ACTUALLY DID IT!!!.
+  </p>
+)}
 
               <button
                 type="button"
