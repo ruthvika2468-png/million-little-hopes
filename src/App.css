@@ -767,3 +767,127 @@ h1, h2, h3, h4,
     padding: 22px 18px;
   }
 }
+/* ===== DASHBOARD ALIGNMENT FIX ===== */
+
+.goals-section {
+  width: 100%;
+  max-width: 1100px;
+  margin: 60px auto;
+  padding: 70px 24px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.goals-section > * {
+  width: 100%;
+}
+
+.goals-section > .eyebrow {
+  text-align: center;
+}
+
+.goals-section > h2,
+.goals-section > p {
+  text-align: center;
+}
+
+/* Form */
+
+.goal-form {
+  width: 100%;
+  max-width: 620px;
+  margin: 30px auto 0;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+/* Goals list */
+
+.goals-list {
+  width: 100%;
+  max-width: 850px;
+  margin: 65px auto 0;
+  text-align: left;
+}
+
+.goals-list > h3 {
+  text-align: center;
+}
+
+.goal-card {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0 auto 20px;
+  text-align: left;
+}
+
+/* Prevent oversized inputs */
+
+.goal-form input,
+.goal-form select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* ===== PHONE RESPONSIVENESS ===== */
+
+@media (max-width: 600px) {
+  .goals-section {
+    width: 100%;
+    margin: 25px auto;
+    padding: 45px 18px;
+  }
+
+  .goals-section > h2 {
+    font-size: 34px;
+    line-height: 1.2;
+  }
+
+  .goals-section > p {
+    font-size: 14px;
+  }
+
+  .goal-form {
+    padding: 24px 18px;
+    border-radius: 16px;
+    gap: 11px;
+  }
+
+  .goal-form label {
+    font-size: 12px;
+  }
+
+  .goal-form input,
+  .goal-form select {
+    min-height: 48px;
+    font-size: 14px;
+  }
+
+  .goal-form button {
+    width: 100%;
+    padding: 15px;
+  }
+
+  .goals-list {
+    margin-top: 45px;
+  }
+
+  .goals-list > h3 {
+    font-size: 25px;
+  }
+
+  .goal-card {
+    padding: 22px 18px;
+    border-radius: 15px;
+  }
+
+  .goal-card h3 {
+    font-size: 21px;
+  }
+}
