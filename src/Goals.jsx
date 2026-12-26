@@ -80,21 +80,52 @@ export default function Goals({ user }) {
     fetchGoals()
   }
 
-  async function deleteGoal(id) {
-    const { error } = await supabase
-      .from('goals')
-      .delete()
-      .eq('id', id)
-      .eq('user_id', user.id)
+ async function deleteGoal(id) {
+  const confirmed = window.confirm(
+    "Are you sure you want to let this goal go?"
+  )
 
-    if (error) {
-      setMessage(error.message)
-      return
-    }
+  if (!confirmed) return
 
-    fetchGoals()
+  const { error } = await supabase
+    .from('goals')
+    .delete()
+    .eq('id', id)
+    .eq('user_id', user.id)
+
+  if (error) {
+    setMessage(error.message)
+    return
   }
 
+  setGoals((currentGoals) =>
+    currentGoals.filter((goal) => goal.id !== id)
+  )
+
+  setMessage(
+    "Plans change, and that's okay. You can always dream up something new. ♡"
+  )
+}
+async function toggleSharing(id, currentValue) {
+  const { error } = await supabase
+    .from('goals')
+    .update({ is_public: !currentValue })
+    .eq('id', id)
+    .eq('user_id', user.id)
+
+  if (error) {
+    setMessage(error.message)
+    return
+  }
+
+  setMessage(
+    !currentValue
+      ? 'Your goal is now shared with the community!'
+      : 'Your goal is private again. ♡'
+  )
+
+  fetchGoals()
+}
   return (
     <section className="goals-section">
       <p className="eyebrow">YOUR PERSONAL SPACE</p>
@@ -160,6 +191,15 @@ export default function Goals({ user }) {
             <article className="goal-card" key={goal.id}>
               <p>{goal.category} · {goal.goal_type}</p>
               <h3>{goal.title}</h3>
+              <button
+  type="button"
+  className="share-goal-button"
+  onClick={() => toggleSharing(goal.id, goal.is_public)}
+>
+  {goal.is_public
+    ? '✓ SHARED WITH COMMUNITY'
+    : '♡ SHARE WITH COMMUNITY'}
+</button>
               {goal.status === 'completed' ? (
   <span className="goal-status completed">
     ✳ I DID IT!
