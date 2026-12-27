@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 
@@ -5,10 +6,13 @@ export default function Goals({ user }) {
   const [goals, setGoals] = useState([])
   const [title, setTitle] = useState('')
   const [category, setCategory] = useState('Personal growth')
-  const [goalType, setGoalType] = useState('yearly')
   const [targetDate, setTargetDate] = useState('')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
+  const [selectedGoal, setSelectedGoal] = useState(null)
+  const [milestones, setMilestones] = useState([])
+  const [newMilestone, setNewMilestone] = useState('')
+  const [newTasks, setNewTasks] = useState({})
 
   async function fetchGoals() {
     const { data, error } = await supabase
@@ -29,26 +33,22 @@ export default function Goals({ user }) {
     fetchGoals()
   }, [user.id])
 
-  async function addGoal(event) {
-    event.preventDefault()
-
-    if (title.trim().length < 3) {
-      setMessage('Please enter at least 3 characters.')
-      return
-    }
+  async function addGoal(e) {
+    e.preventDefault()
+    if (title.trim().length < 3) return
 
     setLoading(true)
     setMessage('')
 
-    const { error } = await supabase
-      .from('goals')
-      .insert({
-        user_id: user.id,
-        title: title.trim(),
-        category,
-        goal_type: goalType,
-        target_date: targetDate || null
-      })
+    const { error } = await supabase.from('goals').insert({
+      user_id: user.id,
+      title: title.trim(),
+      category,
+      goal_type: 'yearly',
+      target_date: targetDate || null,
+      progress: 0,
+      status: 'in_progress'
+    })
 
     setLoading(false)
 
@@ -59,16 +59,172 @@ export default function Goals({ user }) {
 
     setTitle('')
     setTargetDate('')
-    setMessage('Your goal has been saved!')
+    setMessage('Your new goal has been created! ♡')
     fetchGoals()
   }
 
-  async function updateProgress(id, progress) {
-    const status = progress === 100 ? 'completed' : 'in_progress'
+  async function openGoal(goal) {
+    setSelectedGoal(goal)
+    setMilestones([])
+    const { data, error } = await supabase
+      .from('goal_milestones')
+      .select('*')
+      .eq('goal_id', goal.id)
+      .eq('user_id', user.id)
+      .order('position')
+
+    if (error) {
+      setMessage(error.message)
+      return
+    }
+
+    const milestoneData = data || []
+
+    const withTasks = await Promise.all(
+      milestoneData.map(async (milestone) => {
+        const { data: tasks } = await supabase
+          .from('goal_tasks')
+          .select('*')
+          .eq('milestone_id', milestone.id)
+          .eq('user_id', user.id)
+          .order('created_at')
+
+        return { ...milestone, tasks: tasks || [] }
+      })
+    )
+
+    setMilestones(withTasks)
+  }
+
+  async function addMilestone(e) {
+    e.preventDefault()
+    if (!newMilestone.trim() || !selectedGoal) return
+
+    const { data, error } = await supabase
+      .from('goal_milestones')
+      .insert({
+        goal_id: selectedGoal.id,
+        user_id: user.id,
+        title: newMilestone.trim(),
+        position: milestones.length
+      })
+      .select()
+      .single()
+
+    if (error) {
+      setMessage(error.message)
+      return
+    }
+
+    setMilestones([...milestones, { ...data, tasks: [] }])
+    setNewMilestone('')
+    setMessage('Milestone added! ♡')
+  }
+
+  async function addTask(e, milestone) {
+    e.preventDefault()
+    const taskTitle = newTasks[milestone.id]?.trim()
+    if (!taskTitle) return
+
+    const { data, error } = await supabase
+      .from('goal_tasks')
+      .insert({
+        milestone_id: milestone.id,
+        user_id: user.id,
+        title: taskTitle
+      })
+      .select()
+      .single()
+
+    if (error) {
+      setMessage(error.message)
+      return
+    }
+
+    setMilestones(current =>
+      current.map(item =>
+        item.id === milestone.id
+          ? { ...item, tasks: [...item.tasks, data] }
+          : item
+      )
+    )
+
+    setNewTasks(current => ({ ...current, [milestone.id]: '' }))
+  }
+
+  async function toggleTask(task, milestone) {
+    const { error } = await supabase
+      .from('goal_tasks')
+      .update({ is_completed: !task.is_completed })
+      .eq('id', task.id)
+      .eq('user_id', user.id)
+
+    if (error) {
+      setMessage(error.message)
+      return
+    }
+
+    const updated = milestones.map(item =>
+      item.id === milestone.id
+        ? {
+            ...item,
+            tasks: item.tasks.map(t =>
+              t.id === task.id
+                ? { ...t, is_completed: !t.is_completed }
+                : t
+            )
+          }
+        : item
+    )
+
+    setMilestones(updated)
+
+    const allTasks = updated.flatMap(item => item.tasks)
+    const completed = allTasks.filter(t => t.is_completed).length
+    const progress = allTasks.length
+      ? Math.round(completed / allTasks.length * 100)
+      : 0
+
+    await supabase
+      .from('goals')
+      .update({
+        progress,
+        status: progress === 100 && allTasks.length
+          ? 'completed'
+          : 'in_progress'
+      })
+      .eq('id', selectedGoal.id)
+      .eq('user_id', user.id)
+
+    fetchGoals()
+  }
+
+  async function toggleSharing(goal) {
+    const { error } = await supabase
+      .from('goals')
+      .update({ is_public: !goal.is_public })
+      .eq('id', goal.id)
+      .eq('user_id', user.id)
+
+    if (error) {
+      setMessage(error.message)
+      return
+    }
+
+    setMessage(
+      goal.is_public
+        ? 'Your goal is private again. ♡'
+        : 'Your goal is now shared!'
+    )
+    fetchGoals()
+  }
+
+  async function deleteGoal(id) {
+    if (!window.confirm('Are you sure you want to let this goal go?')) return
 
     const { error } = await supabase
       .from('goals')
-      .update({ progress, status })
+      .delete()
       .eq('id', id)
       .eq('user_id', user.id)
 
@@ -77,67 +233,31 @@ export default function Goals({ user }) {
       return
     }
 
-    fetchGoals()
+    setGoals(current => current.filter(goal => goal.id !== id))
+    setSelectedGoal(null)
+    setMessage('You can always dream up something new. ♡')
   }
 
- async function deleteGoal(id) {
-  const confirmed = window.confirm(
-    "Are you sure you want to let this goal go?"
+  const totalTasks = milestones.reduce(
+    (sum, item) => sum + item.tasks.length, 0
   )
 
-  if (!confirmed) return
-
-  const { error } = await supabase
-    .from('goals')
-    .delete()
-    .eq('id', id)
-    .eq('user_id', user.id)
-
-  if (error) {
-    setMessage(error.message)
-    return
-  }
-
-  setGoals((currentGoals) =>
-    currentGoals.filter((goal) => goal.id !== id)
+  const completedTasks = milestones.reduce(
+    (sum, item) =>
+      sum + item.tasks.filter(task => task.is_completed).length, 0
   )
 
-  setMessage(
-    "Plans change, and that's okay. You can always dream up something new. ♡"
-  )
-}
-async function toggleSharing(id, currentValue) {
-  const { error } = await supabase
-    .from('goals')
-    .update({ is_public: !currentValue })
-    .eq('id', id)
-    .eq('user_id', user.id)
-
-  if (error) {
-    setMessage(error.message)
-    return
-  }
-
-  setMessage(
-    !currentValue
-      ? 'Your goal is now shared with the community!'
-      : 'Your goal is private again. ♡'
-  )
-
-  fetchGoals()
-}
   return (
     <section className="goals-section">
       <p className="eyebrow">YOUR PERSONAL SPACE</p>
-      <h2>Your little corner ♡</h2>
-      <p>Nothing here yet. Let's change that</p>
+      <h1>My goals ♡</h1>
+      <p>Big dreams begin with little steps.</p>
 
       <form className="goal-form" onSubmit={addGoal}>
         <label>What's something you want to achieve?</label>
-
         <input
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={e => setTitle(e.target.value)}
           placeholder="I want to..."
           maxLength={120}
           required
@@ -146,7 +266,7 @@ async function toggleSharing(id, currentValue) {
         <label>Choose a category</label>
         <select
           value={category}
-          onChange={(e) => setCategory(e.target.value)}
+          onChange={e => setCategory(e.target.value)}
         >
           <option>Personal growth</option>
           <option>Career and education</option>
@@ -157,103 +277,119 @@ async function toggleSharing(id, currentValue) {
           <option>Other</option>
         </select>
 
-        <label>When do you want to achieve it?</label>
-        <select
-          value={goalType}
-          onChange={(e) => setGoalType(e.target.value)}
-        >
-          <option value="monthly">This month</option>
-          <option value="yearly">This year</option>
-          <option value="someday">Someday</option>
-        </select>
-
-        <label>Target date (optional)</label>
+        <label>Target date</label>
         <input
           type="date"
           value={targetDate}
-          onChange={(e) => setTargetDate(e.target.value)}
+          onChange={e => setTargetDate(e.target.value)}
         />
 
-        <button type="submit" disabled={loading}>
-          {loading ? 'SAVING...' : 'ADD MY GOAL ↗'}
+        <button disabled={loading}>
+          {loading ? 'CREATING...' : 'CREATE MY GOAL ↗'}
         </button>
-
-        {message && <p role="status">{message}</p>}
       </form>
 
-      <div className="goals-list">
-        <h3>Your goals ({goals.length})</h3>
+      {message && <p role="status">{message}</p>}
 
-        {goals.length === 0 ? (
-          <p className="goals-intro">Okay, what's on your mind? Let's get it out of your head and onto the list.</p>
-        ) : (
-          goals.map((goal) => (
+      {selectedGoal ? (
+        <div className="goal-card">
+          <button onClick={() => setSelectedGoal(null)}>
+            ← BACK TO MY GOALS
+          </button>
+
+          <p className="eyebrow">MY ACTION PLAN</p>
+          <h2>{selectedGoal.title}</h2>
+
+          <p>
+            {completedTasks} of {totalTasks} tasks completed
+          </p>
+
+          <div className="progress-track">
+            <div
+              className="progress-fill"
+              style={{
+                width: `${totalTasks
+                  ? completedTasks / totalTasks * 100
+                  : 0}%`
+              }}
+            />
+          </div>
+
+          <form onSubmit={addMilestone}>
+            <label>Add a milestone</label>
+            <input
+              value={newMilestone}
+              onChange={e => setNewMilestone(e.target.value)}
+              placeholder="Example: Learn the basics"
+              required
+            />
+            <button>ADD MILESTONE +</button>
+          </form>
+
+          {milestones.map(milestone => (
+            <article key={milestone.id}>
+              <h3>{milestone.title}</h3>
+
+              {milestone.tasks.map(task => (
+                <label key={task.id}>
+                  <input
+                    type="checkbox"
+                    checked={task.is_completed}
+                    onChange={() => toggleTask(task, milestone)}
+                  />
+                  {task.title}
+                </label>
+              ))}
+
+              <form onSubmit={e => addTask(e, milestone)}>
+                <input
+                  value={newTasks[milestone.id] || ''}
+                  onChange={e =>
+                    setNewTasks({
+                      ...newTasks,
+                      [milestone.id]: e.target.value
+                    })
+                  }
+                  placeholder="Add a smaller task..."
+                />
+                <button>ADD TASK +</button>
+              </form>
+            </article>
+          ))}
+
+          {totalTasks > 0 && completedTasks === totalTasks && (
+            <h3>✳ YOU DID IT! Congratulations! ♡</h3>
+          )}
+        </div>
+      ) : (
+        <div className="goals-list">
+          <h2>Your goals ({goals.length})</h2>
+
+          {goals.length === 0 ? (
+            <p>Okay, what's on your mind? Let's get started. ♡</p>
+          ) : goals.map(goal => (
             <article className="goal-card" key={goal.id}>
-              <p>{goal.category} · {goal.goal_type}</p>
+              <p>{goal.category}</p>
               <h3>{goal.title}</h3>
-              <button
-  type="button"
-  className="share-goal-button"
-  onClick={() => toggleSharing(goal.id, goal.is_public)}
->
-  {goal.is_public
-    ? '✓ SHARED WITH COMMUNITY'
-    : '♡ SHARE WITH COMMUNITY'}
-</button>
-              {goal.status === 'completed' ? (
-  <span className="goal-status completed">
-    ✳ I DID IT!
-  </span>
-) : (
-  <span className="goal-status ongoing">
-    IN PROGRESS
-  </span>
-)}
+              <p>{goal.progress || 0}% completed</p>
 
-              {goal.target_date && (
-                <p>Target: {goal.target_date}</p>
-              )}
+              <button onClick={() => openGoal(goal)}>
+                OPEN MY ACTION PLAN ↗
+              </button>
 
-              <div className="goal-progress-heading">
-  <label>YOUR PROGRESS</label>
-  <span>{goal.progress}%</span>
-</div>
+              <button onClick={() => toggleSharing(goal)}>
+                {goal.is_public
+                  ? '✓ SHARED WITH COMMUNITY'
+                  : '♡ SHARE WITH COMMUNITY'}
+              </button>
 
-<div className="progress-track">
-  <div
-    className="progress-fill"
-    style={{ width: `${goal.progress}%` }}
-  />
-</div>
-
-<input
-  className="goal-progress-slider"
-  type="range"
-  min="0"
-  max="100"
-  step="5"
-  value={goal.progress}
-  onChange={(e) =>
-    updateProgress(goal.id, Number(e.target.value))
-  }
-/>
-
-{goal.progress === 100 && (
-  <p className="goal-complete">
-    ✳ WAIT.YOU ACTUALLY DID IT!!!.
-  </p>
-)}
-
-              <button
-                type="button"
-                onClick={() => deleteGoal(goal.id)}
-              >
+              <button onClick={() => deleteGoal(goal.id)}>
                 DELETE GOAL
               </button>
             </article>
-          ))
-        )}
-      </div>
+          ))}
+        </div>
+      )}
     </section>
   )
 }
