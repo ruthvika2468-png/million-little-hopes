@@ -19,16 +19,7 @@ function Dashboard({ user }) {
   )
 }
 
-function Community() {
-  return (
-    <main className="page-container">
-      <p className="eyebrow">GROWING TOGETHER</p>
-      <h1>Community ♡</h1>
-      <p>Find people who are working towards goals like yours.</p>
-      <p>Our community is coming together. Stay tuned!</p>
-    </main>
-  )
-}
+
 
 function Profile({ user }) {
   return (
