@@ -6,7 +6,7 @@ import Home from './Home'
 import Goals from './Goals'
 import Auth from './Auth'
 import './App.css'
-import Community from './community.jsx'
+import CommunityPage from './community.jsx'
 
 function Dashboard({ user }) {
   return (
@@ -95,7 +95,7 @@ function App() {
         <Route path="/goals" element={
           user ? <Goals user={user} /> : <Navigate to="/login" />
         } />
-        <Route path="/community" element={<Community user={user} />} />
+        <Route path="/community" element={<CommunityPage user={user} />} />
         <Route path="/profile" element={
           user ? <Profile user={user} /> : <Navigate to="/login" />
         } />
