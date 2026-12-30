@@ -1,6 +1,112 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+const goalTemplates = {
+  'Personal growth': [
+    {
+      title: 'Understand where I am starting',
+      tasks: ['Write down my current habits', 'Identify what I want to improve']
+    },
+    {
+      title: 'Build better habits',
+      tasks: ['Choose one small daily habit', 'Follow it consistently']
+    },
+    {
+      title: 'Reflect on my progress',
+      tasks: ['Review my progress every week', 'Celebrate small improvements']
+    }
+  ],
+
+  'Career and education': [
+    {
+      title: 'Set my learning direction',
+      tasks: ['Choose what I want to learn', 'Find useful learning resources']
+    },
+    {
+      title: 'Learn and practise',
+      tasks: ['Create a weekly learning schedule', 'Complete practical exercises']
+    },
+    {
+      title: 'Build something with my skills',
+      tasks: ['Start a small project', 'Complete and review my work']
+    }
+  ],
+
+  'Health and happiness': [
+    {
+      title: 'Understand my current routine',
+      tasks: ['Review my daily routine', 'Identify one area to improve']
+    },
+    {
+      title: 'Create healthier habits',
+      tasks: ['Choose a realistic daily habit', 'Track my consistency']
+    },
+    {
+      title: 'Check in with myself',
+      tasks: ['Reflect on how I feel', 'Adjust my routine if needed']
+    }
+  ],
+
+  'Creativity and art': [
+    {
+      title: 'Find my creative direction',
+      tasks: ['Collect inspiration', 'Choose a creative project']
+    },
+    {
+      title: 'Experiment and create',
+      tasks: ['Try different ideas', 'Practise regularly']
+    },
+    {
+      title: 'Finish and share my work',
+      tasks: ['Complete my project', 'Share or document the result']
+    }
+  ],
+
+  'Love and relationships': [
+    {
+      title: 'Understand what matters',
+      tasks: ['Reflect on important relationships', 'Think about how I can connect better']
+    },
+    {
+      title: 'Make time for people',
+      tasks: ['Reach out to someone', 'Plan meaningful time together']
+    },
+    {
+      title: 'Build stronger connections',
+      tasks: ['Practise active listening', 'Reflect on my relationships']
+    }
+  ],
+
+  'Travel and adventure': [
+    {
+      title: 'Plan my adventure',
+      tasks: ['Choose a destination', 'Research the trip']
+    },
+    {
+      title: 'Prepare for the journey',
+      tasks: ['Create a budget', 'Plan transport and accommodation']
+    },
+    {
+      title: 'Make it happen',
+      tasks: ['Finalise my plans', 'Enjoy and document the experience']
+    }
+  ],
+
+  'Other': [
+    {
+      title: 'Plan my goal',
+      tasks: ['Define what success looks like', 'Break it into smaller steps']
+    },
+    {
+      title: 'Take action',
+      tasks: ['Choose my first task', 'Work on it consistently']
+    },
+    {
+      title: 'Review my progress',
+      tasks: ['Check what I have achieved', 'Plan my next steps']
+    }
+  ]
+}
 
 export default function Goals({ user }) {
   const [goals, setGoals] = useState([])
@@ -33,35 +139,75 @@ export default function Goals({ user }) {
     fetchGoals()
   }, [user.id])
 
-  async function addGoal(e) {
-    e.preventDefault()
-    if (title.trim().length < 3) return
+ async function addGoal(e) {
+  e.preventDefault()
 
-    setLoading(true)
-    setMessage('')
+  if (title.trim().length < 3) return
 
-    const { error } = await supabase.from('goals').insert({
-      user_id: user.id,
-      title: title.trim(),
-      category,
-      goal_type: 'yearly',
-      target_date: targetDate || null,
-      progress: 0,
-      status: 'in_progress'
-    })
+  setLoading(true)
+  setMessage('')
 
-    setLoading(false)
+  try {
+    const { data: goal, error } = await supabase
+      .from('goals')
+      .insert({
+        user_id: user.id,
+        title: title.trim(),
+        category,
+        goal_type: 'yearly',
+        target_date: targetDate || null,
+        progress: 0,
+        status: 'in_progress'
+      })
+      .select()
+      .single()
 
-    if (error) {
-      setMessage(error.message)
-      return
+    if (error) throw error
+
+    const template = goalTemplates[category] || goalTemplates['Other']
+
+    for (let i = 0; i < template.length; i++) {
+      const milestone = template[i]
+
+      const { data: newMilestone, error: milestoneError } =
+        await supabase
+          .from('goal_milestones')
+          .insert({
+            goal_id: goal.id,
+            user_id: user.id,
+            title: milestone.title,
+            position: i
+          })
+          .select()
+          .single()
+
+      if (milestoneError) throw milestoneError
+
+      const tasks = milestone.tasks.map(task => ({
+        milestone_id: newMilestone.id,
+        user_id: user.id,
+        title: task
+      }))
+
+      const { error: taskError } = await supabase
+        .from('goal_tasks')
+        .insert(tasks)
+
+      if (taskError) throw taskError
     }
 
     setTitle('')
     setTargetDate('')
-    setMessage('Your new goal has been created! ♡')
-    fetchGoals()
+    setMessage('Your goal and guided action plan are ready! ♡')
+
+    await fetchGoals()
+
+  } catch (error) {
+    setMessage(error.message)
+  } finally {
+    setLoading(false)
   }
+}
 
   async function openGoal(goal) {
     setSelectedGoal(goal)
@@ -198,7 +344,54 @@ export default function Goals({ user }) {
 
     fetchGoals()
   }
+  async function deleteTask(task, milestone) {
+  const confirmed = window.confirm(
+    'Do you want to remove this task?'
+  )
 
+  if (!confirmed) return
+
+  const { error } = await supabase
+    .from('goal_tasks')
+    .delete()
+    .eq('id', task.id)
+    .eq('user_id', user.id)
+
+  if (error) {
+    setMessage(error.message)
+    return
+  }
+
+  const updated = milestones.map(item =>
+    item.id === milestone.id
+      ? {
+          ...item,
+          tasks: item.tasks.filter(t => t.id !== task.id)
+        }
+      : item
+  )
+
+  setMilestones(updated)
+
+  const allTasks = updated.flatMap(item => item.tasks)
+  const completed = allTasks.filter(t => t.is_completed).length
+  const progress = allTasks.length
+    ? Math.round(completed / allTasks.length * 100)
+    : 0
+
+  await supabase
+    .from('goals')
+    .update({
+      progress,
+      status: progress === 100 && allTasks.length
+        ? 'completed'
+        : 'in_progress'
+    })
+    .eq('id', selectedGoal.id)
+    .eq('user_id', user.id)
+
+  await fetchGoals()
+}
   async function toggleSharing(goal) {
     const { error } = await supabase
       .from('goals')
@@ -285,7 +478,7 @@ export default function Goals({ user }) {
         />
 
         <button disabled={loading}>
-          {loading ? 'CREATING...' : 'CREATE MY GOAL ↗'}
+          {loading ? 'CREATING YOUR PLAN...' : 'CREATE MY GOAL + ACTION PLAN ↗'}
         </button>
       </form>
 
@@ -326,20 +519,55 @@ export default function Goals({ user }) {
             <button>ADD MILESTONE +</button>
           </form>
 
-          {milestones.map(milestone => (
-            <article key={milestone.id}>
-              <h3>{milestone.title}</h3>
+          {milestones.map(milestone => {
+  const completed = milestone.tasks.filter(
+    task => task.is_completed
+  ).length
 
-              {milestone.tasks.map(task => (
-                <label key={task.id}>
-                  <input
-                    type="checkbox"
-                    checked={task.is_completed}
-                    onChange={() => toggleTask(task, milestone)}
-                  />
-                  {task.title}
-                </label>
-              ))}
+  const total = milestone.tasks.length
+
+  const percentage = total
+    ? Math.round((completed / total) * 100)
+    : 0
+
+  return (
+    <article className="milestone-card" key={milestone.id}>
+      <div className="milestone-heading">
+        <h3>{milestone.title}</h3>
+        <span>{percentage}%</span>
+      </div>
+
+      <p className="milestone-count">
+        {completed} of {total} tasks completed
+      </p>
+
+      <div className="progress-track">
+        <div
+          className="progress-fill"
+          style={{ width: `${percentage}%` }}
+        />
+      </div>
+
+             {milestone.tasks.map(task => (
+  <div className="goal-task-row" key={task.id}>
+    <label>
+      <input
+        type="checkbox"
+        checked={task.is_completed}
+        onChange={() => toggleTask(task, milestone)}
+      />
+      <span>{task.title}</span>
+    </label>
+
+    <button
+      type="button"
+      className="delete-task-button"
+      onClick={() => deleteTask(task, milestone)}
+    >
+      ×
+    </button>
+  </div>
+))}
 
               <form onSubmit={e => addTask(e, milestone)}>
                 <input
@@ -355,7 +583,8 @@ export default function Goals({ user }) {
                 <button>ADD TASK +</button>
               </form>
             </article>
-          ))}
+            );
+  })}
 
           {totalTasks > 0 && completedTasks === totalTasks && (
             <h3>✳ YOU DID IT! Congratulations! ♡</h3>
@@ -368,25 +597,55 @@ export default function Goals({ user }) {
           {goals.length === 0 ? (
             <p>Okay, what's on your mind? Let's get started. ♡</p>
           ) : goals.map(goal => (
-            <article className="goal-card" key={goal.id}>
-              <p>{goal.category}</p>
-              <h3>{goal.title}</h3>
-              <p>{goal.progress || 0}% completed</p>
+            
+<article className="goal-card" key={goal.id}>
+  <p className="eyebrow">{goal.category}</p>
 
-              <button onClick={() => openGoal(goal)}>
-                OPEN MY ACTION PLAN ↗
-              </button>
+  <h3>{goal.title}</h3>
 
-              <button onClick={() => toggleSharing(goal)}>
-                {goal.is_public
-                  ? '✓ SHARED WITH COMMUNITY'
-                  : '♡ SHARE WITH COMMUNITY'}
-              </button>
+  <div className="goal-card-info">
+    <span>
+      {goal.progress || 0}% completed
+    </span>
 
-              <button onClick={() => deleteGoal(goal.id)}>
-                DELETE GOAL
-              </button>
-            </article>
+    <span className="goal-status">
+      {goal.progress === 100 ? 'COMPLETED ✳' : 'IN PROGRESS'}
+    </span>
+  </div>
+
+  <div className="progress-track">
+    <div
+      className="progress-fill"
+      style={{ width: `${goal.progress || 0}%` }}
+    />
+  </div>
+
+  {goal.target_date && (
+    <p className="goal-deadline">
+      <span>Target date:</span>{' '}
+      {new Date(goal.target_date + 'T00:00:00').toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      })}
+    </p>
+  )}
+
+  <button onClick={() => openGoal(goal)}>
+    OPEN MY ACTION PLAN ↗
+  </button>
+
+  <button onClick={() => toggleSharing(goal)}>
+    {goal.is_public
+      ? '✓ SHARED WITH COMMUNITY'
+      : '♡ SHARE WITH COMMUNITY'}
+  </button>
+
+  <button onClick={() => deleteGoal(goal.id)}>
+    DELETE GOAL
+  </button>
+</article>
+
           ))}
         </div>
       )}

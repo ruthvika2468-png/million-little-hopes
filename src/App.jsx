@@ -7,17 +7,89 @@ import Goals from './Goals'
 import Auth from './Auth'
 import './App.css'
 import CommunityPage from './community.jsx'
+import ResetPassword from './ResetPassword'
+
 
 function Dashboard({ user }) {
+  const [goals, setGoals] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    async function fetchGoals() {
+      const { data, error } = await supabase
+        .from('goals')
+        .select('id, title, progress, target_date, status')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+
+      if (!error) setGoals(data || [])
+      setLoading(false)
+    }
+
+    fetchGoals()
+  }, [user.id])
+
+  const completed = goals.filter(
+    goal => goal.progress === 100
+  ).length
+
+  const active = goals.length - completed
+
   return (
-    <main className="page-container">
-      <p className="eyebrow">YOUR PERSONAL SPACE</p>
-      <h1>Welcome back ♡</h1>
-      <p>Small steps. Big possibilities.</p>
-      <Goals user={user} />
+    <main className="dashboard-page">
+      <section className="page-heading">
+        <p className="eyebrow">YOUR PERSONAL SPACE</p>
+        <h1>Welcome back ♡</h1>
+        <p>Small steps. Big possibilities.</p>
+      </section>
+
+      {loading ? (
+        <p>Loading your progress...</p>
+      ) : (
+        <>
+          <section className="dashboard-stats">
+            <article>
+              <span>YOUR GOALS</span>
+              <strong>{goals.length}</strong>
+            </article>
+            <article>
+              <span>IN PROGRESS</span>
+              <strong>{active}</strong>
+            </article>
+            <article>
+              <span>COMPLETED</span>
+              <strong>{completed}</strong>
+            </article>
+          </section>
+
+          <section className="dashboard-recent">
+            <h2>Your current dreams</h2>
+
+            {goals.length === 0 ? (
+              <p>You haven't added a goal yet. Start with one little step ♡</p>
+            ) : (
+              goals.slice(0, 4).map(goal => (
+                <article className="dashboard-goal" key={goal.id}>
+                  <div>
+                    <h3>{goal.title}</h3>
+                    <span>{goal.progress || 0}% completed</span>
+                  </div>
+                  <div className="progress-track">
+                    <div
+                      className="progress-fill"
+                      style={{ width: `${goal.progress || 0}%` }}
+                    />
+                  </div>
+                </article>
+              ))
+            )}
+          </section>
+        </>
+      )}
     </main>
   )
 }
+
 
 
 
@@ -85,6 +157,7 @@ function App() {
       </nav>
 
       <Routes>
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/" element={<Home />} />
         <Route path="/login" element={
           user ? <Navigate to="/dashboard" /> : <Auth />
