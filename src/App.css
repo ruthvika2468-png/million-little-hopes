@@ -1682,6 +1682,12 @@ h1, h2, h3, h4,
   background:
     radial-gradient(ellipse at center, #fffdf7 0%, #eee9dc 100%);
   border-radius: 18px;
+  color-scheme: only light;
+background: radial-gradient(
+  ellipse at center,
+  #fffdf7 0%,
+  #eee9dc 100%
+) !important;
 }
 
 .mosaic-stage .mosaic {
