@@ -91,6 +91,31 @@ async function addComment(e, goalId) {
     [goalId]: false
   }))
 }
+async function deleteComment(commentId, goalId) {
+  const confirmed = window.confirm(
+    'Would you like to delete this comment?'
+  )
+
+  if (!confirmed) return
+
+  const { error } = await supabase
+    .from('goal_comments')
+    .delete()
+    .eq('id', commentId)
+    .eq('user_id', user.id)
+
+  if (error) {
+    alert(error.message)
+    return
+  }
+
+  setComments(current => ({
+    ...current,
+    [goalId]: (current[goalId] || []).filter(
+      item => item.id !== commentId
+    )
+  }))
+}
   useEffect(() => {
     fetchCommunity()
   }, [])
@@ -224,13 +249,24 @@ async function addComment(e, goalId) {
   </button>
 
   {comments[goal.id]?.map(item => (
-    <div className="community-comment" key={item.id}>
-      <p>{item.comment}</p>
-      <span>
-        {new Date(item.created_at).toLocaleDateString('en-IN')}
-      </span>
-    </div>
-  ))}
+  <div className="community-comment" key={item.id}>
+    <p>{item.comment}</p>
+
+    <span>
+      {new Date(item.created_at).toLocaleDateString('en-IN')}
+    </span>
+
+    {item.user_id === user?.id && (
+      <button
+        type="button"
+        className="delete-comment-button"
+        onClick={() => deleteComment(item.id, goal.id)}
+      >
+        DELETE
+      </button>
+    )}
+  </div>
+))}
 </div>
               </article>
             ))}

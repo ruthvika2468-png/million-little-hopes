@@ -33,6 +33,7 @@ function App() {
   const [approvedHopes, setApprovedHopes] = useState([])
   const [selectedHope, setSelectedHope] = useState(null)
   const [activeCategory, setActiveCategory] = useState('All')
+  const [wallTilt, setWallTilt] = useState({ x: 0, y: 0 })
   const filteredHopes =
   activeCategory === 'All'
     ? approvedHopes
@@ -171,35 +172,63 @@ useEffect(() => {
     </button>
   ))}
 </div>
-       <div className="mosaic">
-  {filteredHopes.length > 0 ? (
-    filteredHopes.map((item, index) => (
       <div
-  key={item.id}
-  className="mosaic-tile"
-  onClick={() => setSelectedHope(item)}
-  role="button"
-  tabIndex={0}
-  onKeyDown={(event) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      setSelectedHope(item)
-    }
+  className="mosaic-stage"
+  onPointerMove={(event) => {
+    const rect = event.currentTarget.getBoundingClientRect()
+
+    const x = (event.clientX - rect.left) / rect.width - 0.5
+    const y = (event.clientY - rect.top) / rect.height - 0.5
+
+    setWallTilt({ x, y })
   }}
-        style={{
-          backgroundColor: colours[index % colours.length],
-          padding: '15px',
-          color: '#ffffff',
-          fontSize: '13px',
-          textAlign: 'center',
-          overflowWrap: 'anywhere'
-        }}
-      >
-        {item.message}
-      </div>
-    ))
-  ) : (
-    <p>Our wall is waiting for its first little hope.</p>
-  )}
+  onPointerLeave={() => setWallTilt({ x: 0, y: 0 })}
+>
+  <div
+    className="mosaic"
+    style={{
+      '--wall-rotate-x': `${-wallTilt.y * 3}deg`,
+      '--wall-rotate-y': `${wallTilt.x * 4}deg`
+    }}
+  >
+    {filteredHopes.length > 0 ? (
+      filteredHopes.map((item, index) => {
+        const column = index % 7
+        const distanceFromCentre = Math.abs(column - 3)
+        const wallDepth = -(distanceFromCentre ** 2) * 8
+        const wallAngle = (3 - column) * 5
+        const tilt = ((index * 17) % 9) - 4
+
+        return (
+          <div
+            key={item.id}
+            className="mosaic-tile"
+            onClick={() => setSelectedHope(item)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                setSelectedHope(item)
+              }
+            }}
+            style={{
+              backgroundColor: colours[index % colours.length],
+              '--wall-depth': `${wallDepth}px`,
+              '--wall-angle': `${wallAngle}deg`,
+              '--paper-tilt': `${tilt}deg`,
+              zIndex: 10 - distanceFromCentre
+            }}
+          >
+            <span>{item.message}</span>
+            
+          </div>
+        )
+      })
+    ) : (
+      <p>Our wall is waiting for its first little hope.</p>
+    )}
+  </div>
 </div>
 
         <p className="mosaic-caption">

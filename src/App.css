@@ -1648,3 +1648,148 @@ h1, h2, h3, h4,
     align-self: flex-start;
   }
 }
+.delete-comment-button {
+  display: block;
+  margin-top: 10px;
+  padding: 5px 0;
+  background: transparent;
+  border: none;
+  color: #c44b43;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.delete-comment-button:hover {
+  text-decoration: underline;
+}
+
+/* THE IMMERSIVE ROOM OF HOPES */
+
+
+.mosaic-stage {
+  width: 100%;
+  min-height: 680px;
+  margin: 55px auto 35px;
+  padding: 80px 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 850px;
+  perspective-origin: 50% 45%;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at center, #fffdf7 0%, #eee9dc 100%);
+  border-radius: 18px;
+}
+
+.mosaic-stage .mosaic {
+  width: 100%;
+  max-width: 1250px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 16px;
+  align-items: center;
+  transform: rotateX(2deg);
+  transition: transform 0.2s ease-out;
+}
+
+.mosaic-stage .mosaic-tile {
+  box-sizing: border-box;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 175px;
+  height: auto;
+  padding: 18px !important;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: none;
+  border-radius: 2px;
+  box-shadow:
+    0 5px 12px rgba(35, 30, 20, 0.12),
+    0 20px 35px rgba(35, 30, 20, 0.10);
+
+  transform: rotateZ(var(--paper-tilt));
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease;
+
+  cursor: pointer;
+  pointer-events: auto;
+  text-align: center !important;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px !important;
+  line-height: 1.6;
+  font-weight: 600;
+
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.mosaic-stage .mosaic-tile:nth-child(3n) {
+  min-height: 205px;
+}
+
+.mosaic-stage .mosaic-tile:nth-child(4n) {
+  min-height: 155px;
+}
+
+.mosaic-stage .mosaic-tile:hover,
+.mosaic-stage .mosaic-tile:focus-visible {
+  z-index: 10;
+  transform: translateY(-12px) rotateZ(0deg) scale(1.05);
+  box-shadow: 0 15px 30px rgba(35, 30, 20, 0.20);
+  outline: 2px solid rgba(36, 73, 232, 0.3);
+  outline-offset: 2px;
+}
+
+/* TABLET */
+
+@media (max-width: 900px) {
+  .mosaic-stage {
+    min-height: 580px;
+    padding: 55px 18px;
+    perspective: 700px;
+  }
+
+  .mosaic-stage .mosaic {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 13px;
+  }
+
+  .mosaic-stage .mosaic-tile {
+    min-height: 160px;
+  }
+}
+
+/* MOBILE */
+
+@media (max-width: 550px) {
+  .mosaic-stage {
+    min-height: 520px;
+    padding: 45px 12px;
+    perspective: 600px;
+  }
+
+  .mosaic-stage .mosaic {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .mosaic-stage .mosaic-tile {
+    min-height: 140px;
+    padding: 12px 9px !important;
+    font-size: 11px !important;
+  }
+
+  .mosaic-stage .mosaic-tile:hover,
+  .mosaic-stage .mosaic-tile:focus-visible {
+    transform: translateY(-8px) rotateZ(0deg) scale(1.03);
+  }
+}
