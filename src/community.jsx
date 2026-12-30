@@ -6,6 +6,9 @@ export default function Community({ user }) {
   const [goals, setGoals] = useState([])
   const [loading, setLoading] = useState(true)
   const [category, setCategory] = useState('All')
+  const [comments, setComments] = useState({})
+  const [newComments, setNewComments] = useState({})
+  const [sendingComment, setSendingComment] = useState({})
 
   async function fetchCommunity() {
     setLoading(true)
@@ -25,7 +28,69 @@ export default function Community({ user }) {
 
     setLoading(false)
   }
+async function fetchComments(goalId) {
+  const { data, error } = await supabase
+    .from('goal_comments')
+    .select('*')
+    .eq('goal_id', goalId)
+    .order('created_at', { ascending: true })
 
+  if (error) {
+    console.error(error)
+    return
+  }
+
+  setComments(current => ({
+    ...current,
+    [goalId]: data || []
+  }))
+}
+async function addComment(e, goalId) {
+  e.preventDefault()
+
+  const commentText = newComments[goalId]?.trim()
+
+  if (!commentText) return
+
+  if (!user) {
+    alert('Please log in to encourage someone. ♡')
+    return
+  }
+
+  setSendingComment(current => ({
+    ...current,
+    [goalId]: true
+  }))
+
+  const { data, error } = await supabase
+    .from('goal_comments')
+    .insert({
+      goal_id: goalId,
+      user_id: user.id,
+      comment: commentText
+    })
+    .select()
+    .single()
+
+  if (error) {
+    alert(error.message)
+  } else {
+    setComments(current => ({
+      ...current,
+      [goalId]: [...(current[goalId] || []), data]
+    }))
+
+    setNewComments(current => ({
+      ...current,
+      [goalId]: ''
+    }))
+  }
+
+  setSendingComment(current => ({
+    ...current,
+    [goalId]: false
+  }))
+}
   useEffect(() => {
     fetchCommunity()
   }, [])
@@ -124,6 +189,49 @@ export default function Community({ user }) {
                     YOUR GOAL
                   </span>
                 )}
+                <div className="goal-comments">
+  <h4>Leave a little encouragement ♡</h4>
+
+  <form onSubmit={e => addComment(e, goal.id)}>
+    <input
+      type="text"
+      value={newComments[goal.id] || ''}
+      onChange={e =>
+        setNewComments(current => ({
+          ...current,
+          [goal.id]: e.target.value
+        }))
+      }
+      placeholder="Write something kind..."
+      maxLength={500}
+      required
+    />
+
+    <button
+      type="submit"
+      disabled={!!sendingComment[goal.id]}
+    >
+      {sendingComment[goal.id] ? 'SENDING...' : 'SEND ↗'}
+    </button>
+  </form>
+
+  <button
+    type="button"
+    className="view-comments-button"
+    onClick={() => fetchComments(goal.id)}
+  >
+    {comments[goal.id] ? 'REFRESH COMMENTS' : 'VIEW ENCOURAGEMENTS'}
+  </button>
+
+  {comments[goal.id]?.map(item => (
+    <div className="community-comment" key={item.id}>
+      <p>{item.comment}</p>
+      <span>
+        {new Date(item.created_at).toLocaleDateString('en-IN')}
+      </span>
+    </div>
+  ))}
+</div>
               </article>
             ))}
           </div>

@@ -119,6 +119,9 @@ export default function Goals({ user }) {
   const [milestones, setMilestones] = useState([])
   const [newMilestone, setNewMilestone] = useState('')
   const [newTasks, setNewTasks] = useState({})
+  const [checkins, setCheckins] = useState([])
+  const [reflection, setReflection] = useState('')
+  const [savingCheckin, setSavingCheckin] = useState(false)
 
   async function fetchGoals() {
     const { data, error } = await supabase
@@ -212,6 +215,18 @@ export default function Goals({ user }) {
   async function openGoal(goal) {
     setSelectedGoal(goal)
     setMilestones([])
+    const { data: savedCheckins, error: checkinError } = await supabase
+  .from('goal_checkins')
+  .select('*')
+  .eq('goal_id', goal.id)
+  .eq('user_id', user.id)
+  .order('created_at', { ascending: false })
+
+if (checkinError) {
+  setMessage(checkinError.message)
+} else {
+  setCheckins(savedCheckins || [])
+}
     const { data, error } = await supabase
       .from('goal_milestones')
       .select('*')
@@ -266,6 +281,37 @@ export default function Goals({ user }) {
     setNewMilestone('')
     setMessage('Milestone added! ♡')
   }
+
+async function editMilestone(milestone) {
+  const newTitle = window.prompt(
+    'Enter the updated milestone name:',
+    milestone.title
+  )
+
+  if (newTitle === null || !newTitle.trim()) return
+
+  const { error } = await supabase
+    .from('goal_milestones')
+    .update({ title: newTitle.trim() })
+    .eq('id', milestone.id)
+    .eq('user_id', user.id)
+
+  if (error) {
+    setMessage(error.message)
+    return
+  }
+
+  setMilestones(current =>
+    current.map(item =>
+      item.id === milestone.id
+        ? { ...item, title: newTitle.trim() }
+        : item
+    )
+  )
+
+  setMessage('Milestone updated! ♡')
+}
+
 
   async function addTask(e, milestone) {
     e.preventDefault()
@@ -391,6 +437,60 @@ export default function Goals({ user }) {
     .eq('user_id', user.id)
 
   await fetchGoals()
+}
+async function saveCheckin(e) {
+  e.preventDefault()
+
+  if (!reflection.trim() || !selectedGoal) return
+
+  setSavingCheckin(true)
+
+  const { data, error } = await supabase
+    .from('goal_checkins')
+    .insert({
+      goal_id: selectedGoal.id,
+      user_id: user.id,
+      reflection: reflection.trim()
+    })
+    .select()
+    .single()
+
+  if (error) {
+    setMessage(error.message)
+  } else {
+    setCheckins(current => [data, ...current])
+    setReflection('')
+    setMessage('Your weekly reflection has been saved! ♡')
+  }
+
+  setSavingCheckin(false)
+} 
+  async function saveCheckin(e) {
+  e.preventDefault()
+
+  if (!reflection.trim() || !selectedGoal) return
+
+  setSavingCheckin(true)
+
+  const { data, error } = await supabase
+    .from('goal_checkins')
+    .insert({
+      goal_id: selectedGoal.id,
+      user_id: user.id,
+      reflection: reflection.trim()
+    })
+    .select()
+    .single()
+
+  if (error) {
+    setMessage(error.message)
+  } else {
+    setCheckins(current => [data, ...current])
+    setReflection('')
+    setMessage('Your weekly reflection has been saved! ♡')
+  }
+
+  setSavingCheckin(false)
 }
   async function toggleSharing(goal) {
     const { error } = await supabase
@@ -532,10 +632,21 @@ export default function Goals({ user }) {
 
   return (
     <article className="milestone-card" key={milestone.id}>
-      <div className="milestone-heading">
-        <h3>{milestone.title}</h3>
-        <span>{percentage}%</span>
-      </div>
+     <div className="milestone-heading">
+  <h3>{milestone.title}</h3>
+
+  <div className="milestone-actions">
+    <span>{percentage}%</span>
+
+    <button
+      type="button"
+      onClick={() => editMilestone(milestone)}
+      className="edit-milestone-button"
+    >
+      EDIT
+    </button>
+  </div>
+</div>
 
       <p className="milestone-count">
         {completed} of {total} tasks completed
@@ -585,7 +696,44 @@ export default function Goals({ user }) {
             </article>
             );
   })}
+<section className="weekly-checkin">
+  <p className="eyebrow">A MOMENT TO REFLECT</p>
 
+  <h3>Your weekly check-in ♡</h3>
+
+  <p>
+    What went well this week? What would you like to work on next?
+  </p>
+
+  <form onSubmit={saveCheckin}>
+    <textarea
+      value={reflection}
+      onChange={e => setReflection(e.target.value)}
+      placeholder="This week, I..."
+      rows={4}
+      required
+    />
+
+    <button type="submit" disabled={savingCheckin}>
+      {savingCheckin ? 'SAVING...' : 'SAVE MY REFLECTION ↗'}
+    </button>
+  </form>
+
+  {checkins.length > 0 && (
+    <div className="previous-checkins">
+      <h4>Previous reflections</h4>
+
+      {checkins.map(item => (
+        <article key={item.id}>
+          <p>{item.reflection}</p>
+          <span>
+            {new Date(item.created_at).toLocaleDateString('en-IN')}
+          </span>
+        </article>
+      ))}
+    </div>
+  )}
+</section>
           {totalTasks > 0 && completedTasks === totalTasks && (
             <h3>✳ YOU DID IT! Congratulations! ♡</h3>
           )}
